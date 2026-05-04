@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mecho</title>
+    <link rel="icon" type="image/png" href="./bh4me-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #020202;
+        --bg-soft: #080909;
+        --panel: rgba(10, 10, 11, 0.94);
+        --panel-border: rgba(255, 255, 255, 0.08);
+        --text: #f5f7f8;
+        --muted: #90959d;
+        --muted-strong: #b6bac0;
+        --accent: #7ef3db;
+        --accent-soft: rgba(126, 243, 219, 0.14);
+        --white-soft: rgba(255, 255, 255, 0.06);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+
+      body {
+        font-family: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 50% 0%, rgba(126, 243, 219, 0.12), transparent 28%),
+          radial-gradient(circle at 88% 18%, rgba(255, 255, 255, 0.04), transparent 20%),
+          linear-gradient(180deg, #010101 0%, #040404 52%, #020202 100%);
+        overflow-x: hidden;
+      }
+
+      body.is-booting {
+        overflow: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.015) 50%, transparent 100%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 24%, transparent 76%, rgba(255, 255, 255, 0.02));
+        pointer-events: none;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        box-shadow: inset 0 0 180px rgba(0, 0, 0, 0.7);
+        pointer-events: none;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .page {
+        position: relative;
+        z-index: 1;
+        width: min(1240px, calc(100% - 40px));
+        margin: 0 auto;
+        opacity: 0;
+        transform: translateY(14px);
+        animation: page-in 1s ease 3.55s forwards;
+      }
+
+      .boot-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background:
+          radial-gradient(circle at 50% 44%, rgba(126, 243, 219, 0.1), transparent 30%),
+          #010101;
+        animation: boot-away 0.9s ease 3.65s forwards;
+      }
+
+      .boot-shell {
+        width: min(560px, 100%);
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(8, 8, 9, 0.92);
+        box-shadow:
+          0 40px 90px rgba(0, 0, 0, 0.72),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        overflow: hidden;
+      }
+
+      .boot-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        color: #8f949c;
+        font-family: "IBM Plex Mono", "SFMono-Regular", "Menlo", "Consolas", monospace;
+        font-size: 12px;
+      }
+
+      .boot-logo {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: #f5f7f8;
+        font-family: "Space Grotesk", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .boot-logo::before {
+        content: "";
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        border-radius: 9px;
+        background:
+          url("./bh4me-icon.png") center / 22px 22px no-repeat,
+          rgba(255, 255, 255, 0.92);
+      }
+
+      .boot-body {
+        padding: 24px 22px 22px;
+        font-family: "IBM Plex Mono", "SFMono-Regular", "Menlo", "Consolas", monospace;
+        font-size: 14px;
+        line-height: 1.9;
+      }
+
+      .boot-line {
+        display: flex;
+        gap: 10px;
+        color: #b6bac0;
+        opacity: 0;
+        transform: translateY(8px);
+        animation: boot-line 0.7s ease forwards;
+      }
+
+      .boot-line:nth-child(1) {
+        animation-delay: 0.25s;
+      }
+
+      .boot-line:nth-child(2) {
+        animation-delay: 0.95s;
+      }
+
+      .boot-line:nth-child(3) {
+        animation-delay: 1.65s;
+      }
+
+      .boot-line:nth-child(4) {
+        animation-delay: 2.35s;
+      }
+
+      .boot-line .prompt {
+        color: var(--accent);
+      }
+
+      .boot-line .ok {
+        color: #a7ffea;
+      }
+
+      .boot-progress {
+        position: relative;
+        height: 2px;
+        margin-top: 20px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .boot-progress::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        width: 42%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        animation: boot-progress 3s ease-in-out 0.5s forwards;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 24px 0 12px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 42px;
+        height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0;
+      }
+
+      .brand-mark img {
+        width: 30px;
+        height: 30px;
+        display: block;
+        object-fit: contain;
+      }
+
+      .brand-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .brand-copy strong {
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .brand-copy span {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid var(--panel-border);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        transition:
+          transform 0.2s ease,
+          background 0.2s ease,
+          border-color 0.2s ease;
+      }
+
+      .button:hover {
+        transform: translateY(-1px);
+      }
+
+      .button.ghost {
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--muted-strong);
+      }
+
+      .button.primary {
+        background: #f4f6f7;
+        color: #070707;
+        border-color: rgba(255, 255, 255, 0.75);
+      }
+
+      .hero {
+        min-height: calc(100vh - 92px);
+        display: grid;
+        grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+        align-items: center;
+        gap: clamp(28px, 5vw, 72px);
+        padding: clamp(28px, 5vw, 60px) 0 56px;
+      }
+
+      .hero-copy {
+        max-width: 420px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted-strong);
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 28px;
+        height: 1px;
+        background: rgba(255, 255, 255, 0.28);
+      }
+
+      h1 {
+        margin: 18px 0 18px;
+        font-size: 72px;
+        line-height: 0.97;
+        letter-spacing: 0;
+      }
+
+      .lead {
+        margin: 0;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.85;
+      }
+
+      .hero-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 28px;
+      }
+
+      .hero-note {
+        margin: 18px 0 0;
+        color: #767b82;
+        font-size: 13px;
+        line-height: 1.7;
+      }
+
+      .hero-visual {
+        position: relative;
+      }
+
+      .hero-visual::before {
+        content: "";
+        position: absolute;
+        inset: 8% 12% auto 12%;
+        height: 220px;
+        background: radial-gradient(circle, rgba(126, 243, 219, 0.18), transparent 72%);
+        filter: blur(32px);
+        pointer-events: none;
+      }
+
+      .terminal {
+        position: relative;
+        overflow: hidden;
+        border-radius: 30px;
+        border: 1px solid var(--panel-border);
+        background:
+          linear-gradient(180deg, rgba(19, 20, 21, 0.36), transparent 18%),
+          linear-gradient(180deg, rgba(12, 12, 13, 0.97), rgba(7, 7, 8, 0.98));
+        box-shadow:
+          0 34px 90px rgba(0, 0, 0, 0.58),
+          inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(14px);
+      }
+
+      .terminal::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+        background-size: 40px 40px;
+        mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.5), transparent 100%);
+        pointer-events: none;
+      }
+
+      .terminal-bar {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 24px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .dots {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .dots i {
+        width: 11px;
+        height: 11px;
+        display: block;
+        border-radius: 50%;
+      }
+
+      .dots i:nth-child(1) {
+        background: #ff6257;
+      }
+
+      .dots i:nth-child(2) {
+        background: #ffbe2e;
+      }
+
+      .dots i:nth-child(3) {
+        background: #28c840;
+      }
+
+      .terminal-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #8f949c;
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      .live {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #d7dadf;
+      }
+
+      .live i {
+        width: 7px;
+        height: 7px;
+        display: block;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 12px rgba(126, 243, 219, 0.7);
+      }
+
+      .terminal-body {
+        position: relative;
+        z-index: 1;
+        padding: clamp(24px, 4vw, 38px);
+        font-family: "IBM Plex Mono", "SFMono-Regular", "Menlo", "Consolas", monospace;
+        font-size: 18px;
+        line-height: 1.95;
+      }
+
+      .line {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        flex-wrap: wrap;
+        opacity: 0;
+        transform: translateY(8px);
+        animation: rise 0.7s ease forwards;
+      }
+
+      .line + .line {
+        margin-top: 10px;
+      }
+
+      .line:nth-child(1) {
+        animation-delay: 0.12s;
+      }
+
+      .line:nth-child(2) {
+        animation-delay: 0.45s;
+      }
+
+      .line:nth-child(3) {
+        animation-delay: 0.78s;
+      }
+
+      .line:nth-child(4) {
+        animation-delay: 1.11s;
+      }
+
+      .line:nth-child(5) {
+        animation-delay: 1.44s;
+      }
+
+      .line:nth-child(6) {
+        animation-delay: 1.77s;
+      }
+
+      .line.dim {
+        color: #737982;
+      }
+
+      .prompt {
+        color: var(--accent);
+      }
+
+      .cmd {
+        color: #f4f6f7;
+      }
+
+      .arg {
+        color: #a7b0ba;
+        word-break: break-all;
+      }
+
+      .key {
+        color: #7ce8ff;
+      }
+
+      .plain {
+        color: #d6d9de;
+      }
+
+      .json {
+        color: #d5e2db;
+      }
+
+      .success {
+        align-items: center;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 30px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: #a7ffea;
+        border: 1px solid rgba(126, 243, 219, 0.16);
+      }
+
+      .cursor {
+        width: 12px;
+        height: 24px;
+        display: inline-block;
+        border-radius: 4px;
+        background: var(--accent);
+        animation: blink 1s steps(1) infinite;
+      }
+
+      .terminal-foot {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 0 clamp(24px, 4vw, 38px) clamp(24px, 4vw, 34px);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.03);
+        color: #b8bcc2;
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      .footer {
+        padding: 0 0 22px;
+        color: #70757c;
+        font-size: 12px;
+        text-align: center;
+      }
+
+      .footer a {
+        color: #a7ffea;
+        text-decoration: none;
+      }
+
+      .footer a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes page-in {
+        from {
+          opacity: 0;
+          transform: translateY(14px);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes boot-line {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes boot-progress {
+        from {
+          transform: translateX(-110%);
+        }
+
+        to {
+          transform: translateX(250%);
+        }
+      }
+
+      @keyframes boot-away {
+        to {
+          opacity: 0;
+          visibility: hidden;
+          transform: scale(1.015);
+        }
+      }
+
+      @keyframes blink {
+        0%,
+        48% {
+          opacity: 1;
+        }
+
+        49%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @media (max-width: 980px) {
+        .page {
+          width: min(100% - 28px, 1240px);
+        }
+
+        .hero {
+          grid-template-columns: 1fr;
+          min-height: auto;
+          padding-top: 24px;
+        }
+
+        .hero-copy {
+          max-width: 100%;
+        }
+
+        h1 {
+          font-size: 56px;
+        }
+
+        .terminal-body {
+          font-size: 16px;
+        }
+
+        .hero-visual::before {
+          inset: 6% 8% auto 8%;
+          height: 180px;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .nav {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .nav-actions {
+          width: 100%;
+        }
+
+        .nav-actions .button {
+          flex: 1;
+        }
+
+        h1 {
+          margin-top: 14px;
+          margin-bottom: 14px;
+          font-size: 40px;
+        }
+
+        .lead {
+          font-size: 15px;
+        }
+
+        .terminal {
+          border-radius: 22px;
+        }
+
+        .terminal-bar {
+          padding: 16px 16px 14px;
+        }
+
+        .terminal-meta {
+          gap: 8px;
+          font-size: 11px;
+          letter-spacing: 0;
+        }
+
+        .terminal-body {
+          padding: 20px 16px 22px;
+          font-size: 13px;
+          line-height: 1.85;
+        }
+
+        .boot-screen {
+          padding: 14px;
+        }
+
+        .boot-shell {
+          border-radius: 20px;
+        }
+
+        .boot-top {
+          padding: 14px 14px;
+        }
+
+        .boot-body {
+          padding: 20px 16px 18px;
+          font-size: 12px;
+        }
+
+        .line {
+          gap: 8px;
+        }
+
+        .terminal-foot {
+          gap: 8px;
+          padding: 0 16px 18px;
+        }
+
+        .pill {
+          font-size: 11px;
+          letter-spacing: 0;
+        }
+
+        .cursor {
+          width: 10px;
+          height: 20px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .line,
+        .cursor,
+        .button,
+        .page,
+        .boot-screen,
+        .boot-line,
+        .boot-progress::before {
+          animation: none !important;
+          transition: none !important;
+          transform: none !important;
+        }
+
+        .page {
+          opacity: 1;
+        }
+
+        .boot-screen {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="is-booting">
+    <div class="boot-screen" id="bootScreen" aria-label="Mecho loading">
+      <div class="boot-shell">
+        <div class="boot-top">
+          <span class="boot-logo">Mecho</span>
+          <span>startup.sequence</span>
+        </div>
+        <div class="boot-body">
+          <div class="boot-line"><span class="prompt">$</span><span>mecho init gateway</span></div>
+          <div class="boot-line"><span class="prompt">></span><span>loading codex channel</span></div>
+          <div class="boot-line"><span class="prompt">></span><span>checking access layer</span></div>
+          <div class="boot-line"><span class="ok">OK</span><span>console ready</span></div>
+          <div class="boot-progress" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page">
+      <header class="nav">
+        <a class="brand" href="/">
+          <span class="brand-mark">
+            <img src="./bh4me-icon.png" alt="" />
+          </span>
+          <span class="brand-copy">
+            <strong>Mecho</strong>
+            <span>Unified AI Access Layer</span>
+          </span>
+        </a>
+
+        <div class="nav-actions">
+          <a class="button ghost" href="/login">登录</a>
+        </div>
+      </header>
+
+      <main class="hero">
+        <section class="hero-copy">
+          <div class="eyebrow">AI Routing Console</div>
+          <h1>一个入口，安静地接入 Codex。</h1>
+          <p class="lead">
+            页面只保留最关键的东西: 稳定的 Codex 入口、克制的表达，以及一块能够直接说明产品能力的终端主视觉。
+          </p>
+
+          <div class="hero-actions">
+            <a class="button primary" href="/dashboard">进入控制台</a>
+          </div>
+
+          <p class="hero-note">Codex API Access · 统一鉴权 · 桌面与手机端统一体验</p>
+        </section>
+
+        <section class="hero-visual" aria-label="Terminal preview">
+          <div class="terminal">
+            <div class="terminal-bar">
+              <div class="dots"><i></i><i></i><i></i></div>
+              <div class="terminal-meta">
+                <span>codex.preview</span>
+                <span class="live"><i></i>live</span>
+              </div>
+            </div>
+
+            <div class="terminal-body">
+              <div class="line">
+                <span class="prompt">$</span>
+                <span class="cmd">curl</span>
+                <span class="arg">https://api.mecho.dev/v1/chat/completions</span>
+              </div>
+              <div class="line dim"># target: codex / model: gpt-5.5</div>
+              <div class="line">
+                <span class="key">→</span>
+                <span class="plain">verify codex access</span>
+              </div>
+              <div class="line">
+                <span class="key">→</span>
+                <span class="plain">connect to codex runtime</span>
+              </div>
+              <div class="line success">
+                <span class="badge">200 OK</span>
+                <span class="json">{ latency: "482ms", failover: "ready" }</span>
+              </div>
+              <div class="line">
+                <span class="prompt">$</span>
+                <span class="cursor"></span>
+              </div>
+            </div>
+
+            <div class="terminal-foot">
+              <span class="pill">Codex Access</span>
+              <span class="pill">Unified Auth</span>
+              <span class="pill">Usage Control</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        © <span id="year"></span> Mecho · by
+        <a href="https://github.com/BH4ME" target="_blank" rel="noreferrer">BH4ME</a>
+      </footer>
+    </div>
+
+    <script>
+      document.getElementById("year").textContent = String(new Date().getFullYear());
+
+      const bootScreen = document.getElementById("bootScreen");
+      window.setTimeout(() => {
+        document.body.classList.remove("is-booting");
+        bootScreen?.setAttribute("aria-hidden", "true");
+      }, 4200);
+    </script>
+  </body>
+</html>

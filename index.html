@@ -818,7 +818,7 @@
         </a>
 
         <div class="nav-actions">
-          <a class="button ghost app-link" href="/login" data-app-path="/login" target="_top">登录</a>
+          <a class="button ghost app-link" href="https://api.mecho.top/login" data-app-path="/login">登录</a>
         </div>
       </header>
 
@@ -831,7 +831,7 @@
           </p>
 
           <div class="hero-actions">
-            <a class="button primary app-link" href="/dashboard" data-app-path="/dashboard" target="_top">进入控制台</a>
+            <a class="button primary app-link" href="https://api.mecho.top/dashboard" data-app-path="/dashboard">进入控制台</a>
           </div>
 
           <p class="hero-note">Codex API Access · 统一鉴权 · 桌面与手机端统一体验</p>
@@ -896,24 +896,16 @@
         bootScreen?.setAttribute("aria-hidden", "true");
       }, 4200);
 
-      const fallbackAppOrigin = "https://mecho.top";
-      const getAppOrigin = () => {
-        try {
-          const referrerOrigin = document.referrer ? new URL(document.referrer).origin : "";
-          if (referrerOrigin && referrerOrigin !== window.location.origin) {
-            return referrerOrigin;
-          }
-        } catch {
-          return fallbackAppOrigin;
-        }
-
-        return fallbackAppOrigin;
-      };
-
-      const appOrigin = getAppOrigin();
+      const appOrigin = "https://api.mecho.top";
       document.querySelectorAll(".app-link").forEach((link) => {
         const path = link.getAttribute("data-app-path") || "/";
         link.href = new URL(path, appOrigin).toString();
+
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          const targetUrl = new URL(path, appOrigin).toString();
+          window.top.location.href = targetUrl;
+        });
       });
     </script>
   </body>
